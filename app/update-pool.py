@@ -19,6 +19,7 @@
 
 import logging
 import os
+import socket
 import subprocess
 import sys
 import tempfile
@@ -42,6 +43,13 @@ from momlib import (
     sources_file,
 )
 from util import tree
+
+# urlretrieve() has no timeout option of its own and otherwise relies on the
+# socket module's default, which is to block forever: a stalled proxy or
+# mirror can wedge a download worker indefinitely instead of failing. This
+# must be set before the worker pool is forked so that every worker inherits
+# it.
+socket.setdefaulttimeout(120)
 
 
 def options(parser):
