@@ -182,7 +182,7 @@ def get_person_lp_page(person_email):
         % email
     )
     try:
-        with closing(urlopen(find_person)) as response:
+        with closing(urlopen(find_person, timeout=LAUNCHPAD_TIMEOUT)) as response:
             content = response.read()
     except OSError:
         return None
@@ -1257,7 +1257,10 @@ def download_source(distro, source, targetdir):
         logging.debug("Downloading %s", url)
         ensure(filename)
         try:
-            with closing(urlopen(url)) as url_f, open(filename, "wb") as out_f:
+            with (
+                closing(urlopen(url, timeout=LAUNCHPAD_TIMEOUT)) as url_f,
+                open(filename, "wb") as out_f,
+            ):
                 for chunk in iter(lambda: url_f.read(256 * 1024), ""):
                     out_f.write(chunk)
         except OSError:
