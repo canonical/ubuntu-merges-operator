@@ -134,9 +134,10 @@ def ensure(path):
     if not os.path.isdir(dirname):
         if os.path.islink(dirname) and not os.path.exists(dirname):
             # Broken symbolic link; create the target.
-            os.makedirs(os.path.realpath(dirname))
+            os.makedirs(os.path.realpath(dirname), exist_ok=True)
         else:
-            os.makedirs(dirname)
+            # Pool workers race to create shared parent directories
+            os.makedirs(dirname, exist_ok=True)
 
 
 def pathhash(path):
@@ -620,7 +621,9 @@ def get_same_source(distro, dist, package):
             pool_source = get_pool_source(distro, package, version)
 
             return (source, version, pool_source)
-        except IndexError:
+        except (OSError, IndexError):
+            # A missing pool Sources file means the package is in the
+            # distro's index but not (yet) in our pool
             pass
     raise IndexError("%s not found in %s %s" % (package, distro, dist))
 

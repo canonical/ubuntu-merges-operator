@@ -30,11 +30,13 @@ import urllib.error
 
 from momlib import (
     DISTROS,
+    OUR_DISTRO,
     ROOT,
     changes_file,
     ensure,
     files,
     get_dists,
+    get_our_dist,
     get_pool_distros,
     get_sources,
     pool_directory,
@@ -80,6 +82,18 @@ def main(options, args):
     blocklist = read_blocklist()
     jobs = int(options.jobs)
 
+    # expire-pool always keeps the current versions of packages we have, so
+    # for those a missing pool must be repopulated even if a changes file
+    # says the package was processed before we carried it
+    our_packages = set()
+    for component in DISTROS[OUR_DISTRO]["components"]:
+        try:
+            for source in get_sources(OUR_DISTRO, get_our_dist(), component):
+                our_packages.add(source["Package"])
+        except OSError:
+            # Not downloaded yet; the next run will see it
+            pass
+
     # Download the current sources for the given distributions and download
     # any new contents into our pool
     for distro in distros:
@@ -97,8 +111,9 @@ def main(options, args):
                     if source["Package"] in blocklist:
                         continue
                     changes_filename = changes_file(distro, source)
-                    if os.path.isfile(changes_filename) or os.path.isfile(
-                        changes_filename + ".bz2",
+                    if source["Package"] not in our_packages and (
+                        os.path.isfile(changes_filename)
+                        or os.path.isfile(changes_filename + ".bz2")
                     ):
                         # It looks as though we've already processed and
                         # expired this.
